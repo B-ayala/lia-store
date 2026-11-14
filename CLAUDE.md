@@ -15,6 +15,7 @@ con patrón **MVC**, sobre **PostgreSQL/Supabase** (acceso directo con `pg`). Ex
 - `/api/products` — CRUD de productos (lectura pública cacheada, escritura admin).
 - `/api/orders` — checkout: Mercado Pago, transferencias, cancelaciones, webhook, expiración de pendientes.
 - `/api/shipping` — cotización de envío por código postal.
+- `/api/cart` — carrito guardado por cuenta (`GET` y `PUT`, solo con sesión; tabla `public.carts`). Flujo en `docs/flows/flow-carrito-compartido.md`.
 - `/api/admin/insights` — analítica del asistente admin (solo admin).
 - `/api/cloudinary` — firma de uploads y gestión de imágenes/carpetas.
 

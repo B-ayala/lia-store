@@ -2,6 +2,7 @@ const { z } = require('zod');
 const { isUuid } = require('../utils/uuid');
 const { isSizeVariantName, normalizeSize } = require('../utils/variantStock');
 const { findMeasurementsProblem, copyMeasurements } = require('./sizeSchema');
+const { findImagesByOptionProblem, normalizeImagesByOption } = require('../utils/colorImages');
 
 /**
  * Schema laxo de `productos.variants[]`: conserva cualquier campo que ya usa el
@@ -53,21 +54,34 @@ const findOptionMetaProblem = (variant, optionMeta) => {
   return null;
 };
 
+const normalizeVariant = (variant) => {
+  const { optionMeta, imagesByOption, ...rest } = variant;
+  const result = { ...rest };
+  if (optionMeta !== undefined) {
+    result.optionMeta = Object.fromEntries(
+      Object.entries(optionMeta).map(([key, entry]) => [key, normalizeEntry(entry)])
+    );
+  }
+  const images = imagesByOption === undefined ? undefined : normalizeImagesByOption(imagesByOption);
+  if (images !== undefined) result.imagesByOption = images;
+  return result;
+};
+
 const variantSchema = z.looseObject({
   name: z.string().trim().min(1).max(MAX_VARIANT_NAME),
   options: z.array(z.string().max(MAX_OPTION_LENGTH)).max(MAX_OPTIONS).optional(),
   optionMeta: z.unknown().optional(),
+  imagesByOption: z.unknown().optional(),
 }).superRefine((variant, ctx) => {
-  if (variant.optionMeta === undefined) return;
-  const problem = findOptionMetaProblem(variant, variant.optionMeta);
-  if (problem) ctx.addIssue({ code: 'custom', path: ['optionMeta'], message: problem });
-}).transform((variant) => {
-  if (variant.optionMeta === undefined) return variant;
-  const optionMeta = Object.fromEntries(
-    Object.entries(variant.optionMeta).map(([key, entry]) => [key, normalizeEntry(entry)])
-  );
-  return { ...variant, optionMeta };
-});
+  if (variant.optionMeta !== undefined) {
+    const problem = findOptionMetaProblem(variant, variant.optionMeta);
+    if (problem) ctx.addIssue({ code: 'custom', path: ['optionMeta'], message: problem });
+  }
+  if (variant.imagesByOption !== undefined) {
+    const problem = findImagesByOptionProblem(variant, variant.imagesByOption);
+    if (problem) ctx.addIssue({ code: 'custom', path: ['imagesByOption'], message: problem });
+  }
+}).transform(normalizeVariant);
 
 /** sizeId de todas las opciones `global` de un conjunto de variantes (sin repetidos). */
 const collectGlobalSizeIds = (variants) => {

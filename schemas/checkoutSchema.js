@@ -101,4 +101,11 @@ const parseCheckoutBody = (body) => {
   };
 };
 
-module.exports = { checkoutBodySchema, parseCheckoutBody };
+module.exports = {
+  checkoutBodySchema,
+  parseCheckoutBody,
+  unitVariantsSchema,
+  MAX_ORDER_ITEMS,
+  MAX_UNITS_PER_LINE,
+  MAX_ID_LENGTH,
+};

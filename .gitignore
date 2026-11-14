@@ -35,6 +35,8 @@ tmp/
 backup.sql
 # …pero las migraciones SÍ se versionan: son parte del esquema, no un dump.
 !db/migrations/*.sql
+# …y el esquema base (solo estructura, sin datos): sin él no se puede rearmar la base desde el repo.
+!db/baseline/*.sql
 
 # Sistema operativo
 .DS_Store

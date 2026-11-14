@@ -74,3 +74,12 @@ test('unitsConfig ausente o inválido en restaurar no rompe (órdenes viejas)', 
   assert.equal(applySizeDelta(variants(), null, RESTORE), null);
   assert.equal(applySizeDelta(variants(), 'x', RESTORE), null);
 });
+
+test('descontar y restaurar conservan imagesByOption de la variante Color', () => {
+  const imagesByOption = { Rojo: ['https://res.cloudinary.com/demo/image/upload/a.jpg'] };
+  const original = variants();
+  original[0] = { ...original[0], imagesByOption };
+  const deducted = applySizeDelta(original, [unit('M')], DEDUCT);
+  assert.deepEqual(deducted[0].imagesByOption, imagesByOption);
+  assert.deepEqual(applySizeDelta(deducted, [unit('M')], RESTORE)[0].imagesByOption, imagesByOption);
+});

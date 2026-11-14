@@ -229,6 +229,8 @@ valida la fila **ya escrita** (`RETURNING *`) dentro de la transacción de `Prod
 `Product.update`, así que cubre los updates parciales; si falta algo se hace rollback y se responde
 **400 `PRODUCT_INCOMPLETE`** con `details[0].field` = `category` | `images` | `color` | `sizes` | `stock`.
 Las compras no pasan por acá: un producto activo puede quedar sin stock por ventas (se muestra
+
+**Fotos por color** (`variants[].imagesByOption`, `utils/colorImages.js`, validado en `schemas/variantSchema.js`): vive dentro de la variante `Color` del jsonb `variants` (sin columna nueva). Mapa `{ "<opción de Color>": ["<url>", ...] }`; la clave debe existir en `options` de esa variante (trim, case-sensitive) y una foto "común" es la que no figura en ningún color. Solo se admite en la variante `Color` (en otra → 400). Límites: ≤ 100 colores, ≤ 10 fotos por color, URL ≤ 2000 caracteres, `https` y host `res.cloudinary.com` (con `CLOUDINARY_CLOUD_NAME` definido exige además el prefijo `/<cloud>/`); se rechazan claves `__proto__`/`constructor`/`prototype`. Se normaliza (URLs recortadas y sin repetidos por color, colores sin fotos descartados, campo eliminado si queda vacío). No se valida que las URLs pertenezcan a `images[]`: un PUT parcial puede traer `variants` sin `images`.
 "Sin stock"), y para volver a editarlo hay que reponer un talle o pasarlo a `inactive`.
 
 ### 5.2b Talles — `/api/sizes` (`sizeRoutes.js` → `sizeController.js`)
