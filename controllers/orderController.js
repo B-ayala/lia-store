@@ -168,17 +168,17 @@ const createMpPreference = (req, res) => startCheckout(req, res, 'mp', buildMpCh
 const createTransferOrder = (req, res) => startCheckout(req, res, 'transfer', buildTransferCheckout);
 
 /**
- * @desc    Compras del usuario (por email): pagadas + transferencias con comprobante avisado.
- *          Solo el dueño o un admin.
- * @route   GET /api/orders/user?email=...
+ * @desc    Compras de la cuenta logueada: pagadas + transferencias con comprobante avisado.
+ *          Se buscan por la cuenta (`user_id`), no por email. `?email=` es opcional: solo un
+ *          admin puede usarlo para ver las compras de otro comprador.
+ * @route   GET /api/orders/user
  */
 const getUserOrders = async (req, res) => {
   try {
     const email = String(req.query.email || '').trim();
-    if (!email) return sendError(res, 400, 'EMAIL_REQUIRED', 'Email requerido');
-
-    const isOwner = req.user.email && req.user.email.toLowerCase() === email.toLowerCase();
-    if (!isOwner && req.user.role !== 'admin') {
+    const isOwnEmail = !email || (req.user.email && req.user.email.toLowerCase() === email.toLowerCase());
+    const isAdmin = req.user.role === 'admin';
+    if (!isOwnEmail && !isAdmin) {
       return sendError(res, 403, 'FORBIDDEN', 'No podés consultar las compras de otro usuario');
     }
 
@@ -187,7 +187,9 @@ const getUserOrders = async (req, res) => {
     const limit = boundedInt(req.query.limit, DEFAULT_ORDER_PAGE_SIZE, 1, MAX_ORDER_PAGE_SIZE);
     const offset = boundedInt(req.query.offset, 0, 0, Number.MAX_SAFE_INTEGER);
 
-    const { rows, total } = await Order.findPurchasesByEmail(email, limit, offset);
+    const { rows, total } = isOwnEmail
+      ? await Order.findPurchases('user', req.user.id, limit, offset)
+      : await Order.findPurchases('email', email, limit, offset);
     return res.status(200).json({
       success: true, orders: rows, total, limit, offset, hasMore: offset + rows.length < total,
     });

@@ -6,6 +6,7 @@ const { authMiddleware, adminMiddleware } = require('../middleware/authMiddlewar
 const { createRateLimit } = require('../middleware/rateLimit');
 const { noStore } = require('../middleware/httpCache');
 const { validateBody } = require('../middleware/validateBody');
+const { requireCaptcha } = require('../middleware/requireCaptcha');
 const { validateWithdrawalIdParam } = require('../middleware/validateParams');
 const { createWithdrawalSchema, updateWithdrawalSchema } = require('../schemas/withdrawalSchema');
 
@@ -25,7 +26,10 @@ const adminLimit = createRateLimit({ name: 'withdrawals-admin', windowMs: 60 * 1
 router.use(noStore);
 router.param('id', validateWithdrawalIdParam);
 
-router.post('/', createIpLimit, validateBody(createWithdrawalSchema), createEmailLimit, createWithdrawal);
+// El captcha va antes del límite por email: un bot no debe gastarle el cupo a una persona real.
+router.post(
+  '/', createIpLimit, validateBody(createWithdrawalSchema), requireCaptcha, createEmailLimit, createWithdrawal
+);
 
 router.get('/', adminLimit, authMiddleware, adminMiddleware, listWithdrawals);
 router.patch(

@@ -48,8 +48,10 @@ const loadFollowUp = async () => {
   }
 };
 
-const clientBody = ({ name, code, orderNumber, receivedAt }, followUp) => [
-  `Hola ${name},`,
+// Sin nombre ni descripción: el destinatario lo escribe quien llena el formulario, así que el
+// mail no lleva ningún texto libre (no sirve para mandarle un mensaje propio a un tercero).
+const clientBody = ({ code, orderNumber, receivedAt }, followUp) => [
+  'Hola,',
   '',
   `Recibimos tu solicitud de arrepentimiento el ${formatReceivedAt(receivedAt)}.`,
   '',

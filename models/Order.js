@@ -28,9 +28,12 @@ class Order {
    * 'wa_confirmado'`), en el estado que tengan (pendiente de verificación, pagada, cancelada o
    * expirada) para que vea cuándo las resuelve el admin. El total viaja en la misma consulta
    * (`COUNT(*) OVER()`).
+   * @param {'user'|'email'} owner  `user`: la cuenta que compró (lo que ve cada persona).
+   *                                `email`: búsqueda del admin por email del comprador.
    * @returns {Promise<{rows: object[], total: number}>}
    */
-  static async findPurchasesByEmail(email, limit, offset) {
+  static async findPurchases(owner, value, limit, offset) {
+    const ownerFilter = owner === 'user' ? 'user_id = $1::uuid' : 'LOWER(buyer_email) = LOWER($1)';
     const result = await pool.query(
       `SELECT id, user_id, buyer_name, buyer_email, product_id, product_name,
               product_image, quantity, unit_price, total_price, units_config,
@@ -38,12 +41,12 @@ class Order {
               mp_preference_id, origin, created_at, paid_at, dispatched_at, order_number::int AS order_number,
               COUNT(*) OVER()::int AS total_count
          FROM public.ventas
-        WHERE LOWER(buyer_email) = LOWER($1)
+        WHERE ${ownerFilter}
           AND (payment_status = 'pagado'
                OR (payment_method = 'transfer' AND origin = 'wa_confirmado'))
         ORDER BY created_at DESC, id DESC
         LIMIT $2 OFFSET $3`,
-      [email, limit, offset]
+      [value, limit, offset]
     );
 
     const rows = result.rows.map(({ total_count, ...order }) => order);

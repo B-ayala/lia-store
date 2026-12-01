@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const { isValidEmail, MAX_EMAIL_LENGTH } = require('../utils/emailValidation');
+const { MAX_CAPTCHA_TOKEN_LENGTH } = require('../utils/captcha');
 
 /**
  * Validación de borde de /api/withdrawals (Botón de Arrepentimiento). Los topes
@@ -63,6 +64,7 @@ const createWithdrawalSchema = z.strictObject({
   orderNumber: orderNumberSchema,
   purchaseDate: purchaseDateSchema,
   purchaseAmount: purchaseAmountSchema,
+  captchaToken: z.string().max(MAX_CAPTCHA_TOKEN_LENGTH).optional(),
 });
 
 const adminNoteSchema = z.string().trim().max(MAX_ADMIN_NOTE, `Máximo ${MAX_ADMIN_NOTE} caracteres`)

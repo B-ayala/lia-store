@@ -30,6 +30,7 @@ const orderRoutes = require('./routes/orderRoutes');
 const withdrawalRoutes = require('./routes/withdrawalRoutes');
 const termsRoutes = require('./routes/termsRoutes');
 const cartRoutes = require('./routes/cartRoutes');
+const contactRoutes = require('./routes/contactRoutes');
 const shippingRoutes = require('./routes/shippingRoutes');
 const insightsRoutes = require('./routes/insightsRoutes');
 const { expireStaleOrders, warnIfPaymentMigrationMissing } = require('./services/orderMaintenance');
@@ -94,6 +95,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/withdrawals', deadline, withdrawalRoutes);
 app.use('/api/terms', deadline, termsRoutes);
 app.use('/api/cart', deadline, cartRoutes);
+app.use('/api/contact', deadline, contactRoutes);
 app.use('/api/shipping', deadline, shippingRoutes);
 app.use('/api/admin/insights', deadline, insightsRoutes);
 
