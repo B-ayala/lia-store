@@ -195,3 +195,47 @@ describe('GET /api/withdrawals/mine (cliente logueado)', () => {
     assert.ok(Array.isArray(body.data));
   });
 });
+
+describe('DELETE /api/withdrawals/:id (admin)', () => {
+  const remove = (id, token = 'admin-token') => call(`/api/withdrawals/${id}`, { method: 'DELETE', token });
+  const softDelete = () => pool.queries.find((query) => query.sql.includes('SET deleted_at = now()'));
+
+  test('admin: 200, borrado lógico (no DELETE físico) y guarda quién lo eliminó', async () => {
+    const response = await remove(REQUEST_ID);
+    assert.equal(response.status, 200);
+    assert.deepEqual(softDelete().params, [REQUEST_ID, ADMIN.id]);
+    assert.equal(pool.queries.some((query) => query.sql.startsWith('DELETE')), false);
+  });
+
+  test('solo elimina las que no estaban eliminadas (doble click no pisa la fecha)', async () => {
+    await remove(REQUEST_ID);
+    assert.ok(softDelete().sql.includes('deleted_at IS NULL'));
+  });
+
+  test('inexistente o ya eliminada: 404', async () => {
+    const response = await remove(UNKNOWN_ID);
+    assert.equal(response.status, 404);
+  });
+
+  test('id inválido: 400 y no consulta la base', async () => {
+    const response = await remove('no-es-uuid');
+    assert.equal(response.status, 400);
+    assert.equal(softDelete(), undefined);
+  });
+
+  test('usuario común: 403; sin token: 401', async () => {
+    assert.equal((await remove(REQUEST_ID, 'user-token')).status, 403);
+    assert.equal((await call(`/api/withdrawals/${REQUEST_ID}`, { method: 'DELETE' })).status, 401);
+    assert.equal(softDelete(), undefined);
+  });
+});
+
+describe('las eliminadas no se listan', () => {
+  test('ni en el panel admin ni en "Mis compras"', async () => {
+    await call('/api/withdrawals', { token: 'admin-token' });
+    await call('/api/withdrawals/mine', { token: 'user-token' });
+    const lists = pool.queries.filter((query) => query.sql.includes('FROM public.withdrawal_requests w'));
+    assert.equal(lists.length, 2);
+    for (const { sql } of lists) assert.ok(sql.includes('w.deleted_at IS NULL'));
+  });
+});

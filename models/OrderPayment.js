@@ -30,6 +30,9 @@ const REQUIRED_COLUMNS = {
     hover_image_enabled: '2026-09-28_add_hover_image_enabled_to_productos.sql',
     transfer_price: '2026-10-30_add_transfer_price_to_productos.sql',
   },
+  withdrawal_requests: {
+    deleted_at: '2026-12-18_withdrawal_soft_delete.sql',
+  },
 };
 const REQUIRED_PAIRS = Object.entries(REQUIRED_COLUMNS)
   .flatMap(([table, columns]) => Object.keys(columns).map((column) => ({ table, column })));

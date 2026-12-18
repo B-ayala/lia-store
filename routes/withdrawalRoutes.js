@@ -1,7 +1,9 @@
 const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
-const { createWithdrawal, listWithdrawals, listOwnWithdrawals, updateWithdrawal } = require('../controllers/withdrawalController');
+const {
+  createWithdrawal, listWithdrawals, listOwnWithdrawals, updateWithdrawal, deleteWithdrawal,
+} = require('../controllers/withdrawalController');
 const { authMiddleware, adminMiddleware } = require('../middleware/authMiddleware');
 const { createRateLimit } = require('../middleware/rateLimit');
 const { noStore } = require('../middleware/httpCache');
@@ -38,5 +40,6 @@ router.get('/', adminLimit, authMiddleware, adminMiddleware, listWithdrawals);
 router.patch(
   '/:id', adminLimit, authMiddleware, adminMiddleware, validateBody(updateWithdrawalSchema), updateWithdrawal
 );
+router.delete('/:id', adminLimit, authMiddleware, adminMiddleware, deleteWithdrawal);
 
 module.exports = router;

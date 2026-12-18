@@ -66,7 +66,7 @@ class Withdrawal {
     const result = await pool.query(
       `SELECT ${LIST_COLUMNS}, ${LINKED_PURCHASES}, COUNT(*) OVER()::int AS total_count
          FROM public.withdrawal_requests w
-        WHERE ($1::text IS NULL OR w.status = $1)
+        WHERE w.deleted_at IS NULL AND ($1::text IS NULL OR w.status = $1)
         ORDER BY w.created_at DESC, w.id DESC
         LIMIT $2 OFFSET $3`,
       [status ?? null, limit, offset]
@@ -85,7 +85,7 @@ class Withdrawal {
       `SELECT w.id, w.code, w.status, w.order_number::int AS order_number, w.created_at, w.resolved_at,
               ${LINKED_PURCHASES}
          FROM public.withdrawal_requests w
-        WHERE lower(w.email) = $1
+        WHERE lower(w.email) = $1 AND w.deleted_at IS NULL
         ORDER BY w.created_at DESC, w.id DESC
         LIMIT $2`,
       [email.toLowerCase(), limit]
@@ -106,9 +106,24 @@ class Withdrawal {
               resolved_at = CASE WHEN $2 IN ('resuelta', 'rechazada') THEN now()
                                  WHEN $2 IN ('recibida', 'en_gestion') THEN NULL
                                  ELSE w.resolved_at END
-        WHERE w.id = $1::uuid
+        WHERE w.id = $1::uuid AND w.deleted_at IS NULL
         RETURNING ${LIST_COLUMNS}, ${LINKED_PURCHASES}`,
       [id, status ?? null, adminNote !== undefined, adminNote ?? null]
+    );
+    return result.rows[0] || null;
+  }
+
+  /**
+   * Borrado lógico: la fila queda como constancia legal pero sale de todos los listados.
+   * @returns {Promise<{code: string}|null>} null si no existe o ya estaba eliminada.
+   */
+  static async softDelete(id, actorId) {
+    const result = await pool.query(
+      `UPDATE public.withdrawal_requests
+          SET deleted_at = now(), deleted_by = $2::uuid
+        WHERE id = $1::uuid AND deleted_at IS NULL
+        RETURNING code`,
+      [id, actorId]
     );
     return result.rows[0] || null;
   }

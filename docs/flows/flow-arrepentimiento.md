@@ -21,6 +21,7 @@ Registrar cada solicitud de arrepentimiento sin exigir login (Disposición 954/2
 4. El backend valida en el borde, busca en `ventas` las compras del email (activas, no vencidas ni canceladas) filtrando por `orderNumber` y/o fecha (±1 día, hora argentina) si vinieron, y guarda la solicitud con `venta_ids`. `needs_review = false` solo si hubo coincidencia exacta con esos filtros.
 5. Responde 201 `{ success, code: 'ARR-AAAA-NNNN', receivedAt }`. El código lo genera la base con `next_withdrawal_code()`: un contador por año (hora de Argentina) en `withdrawal_code_counters`, que se toma con lock de fila, así que no hay carrera entre dos solicitudes. El número tiene al menos 4 dígitos y crece sin truncarse (`ARR-2026-10000`); cada 1 de enero vuelve a `0001`.
 6. El admin lista (`GET /api/withdrawals?status=&limit=&offset=`), ve las compras vinculadas y cambia estado y nota (`PATCH /api/withdrawals/:id { status?, adminNote? }`). Al pasar a `resuelta` o `rechazada` se fija `resolved_at`; al reabrir se limpia.
+7. El admin puede eliminar una solicitud (`DELETE /api/withdrawals/:id`). Es borrado lógico: se fijan `deleted_at` y `deleted_by` y la solicitud deja de aparecer en el listado admin y en `GET /api/withdrawals/mine`; la fila queda en la base como constancia del trámite. Una eliminada no se puede editar (PATCH → 404). Para recuperarla, ver el script SQL `2026-12-18_withdrawal_soft_delete.sql`.
 
 ## Caminos alternativos
 - Si no hay filtros, o no coinciden, se vinculan las compras del email como candidatas y la solicitud queda con `needs_review = true`; si ni el email tiene compras, se guarda sin vínculos. Nunca se rechaza por no-match. El admin la revisa a mano.
@@ -32,7 +33,7 @@ Registrar cada solicitud de arrepentimiento sin exigir login (Disposición 954/2
 - Sin captcha o con captcha inválido (el formulario de la tienda usa Turnstile desde 2026-12-05) → 400 `CAPTCHA_REQUIRED` / `CAPTCHA_FAILED`.
 - Más de 5 solicitudes por hora con el mismo email, o más de 10 en 10 minutos desde la misma IP → 429 `RATE_LIMITED`.
 - Sin token / usuario común en rutas admin → 401 / 403.
-- Estado inválido en el filtro → 400 `INVALID_STATUS`; id mal formado → 400 `INVALID_WITHDRAWAL_ID`; id inexistente → 404 `WITHDRAWAL_NOT_FOUND`.
+- Estado inválido en el filtro → 400 `INVALID_STATUS`; id mal formado → 400 `INVALID_WITHDRAWAL_ID`; id inexistente o ya eliminado → 404 `WITHDRAWAL_NOT_FOUND`.
 - Error de base → 500 `INTERNAL_ERROR` genérico, sin detalles internos.
 
 ## Diagrama

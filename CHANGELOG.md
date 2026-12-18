@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- `DELETE /api/withdrawals/:id` (solo admin): elimina una solicitud de arrepentimiento con borrado lógico (`deleted_at`, `deleted_by`); deja de listarse en el panel y en `/withdrawals/mine`, y no se puede editar. Requiere el script SQL `2026-12-18_withdrawal_soft_delete.sql` antes del deploy.
 - `POST /api/orders/transfer-status` (con login): `{ orderIds }` → `status` `pending` / `paid` / `closed` y `expiresInSeconds` de un pedido propio por transferencia. Solo lectura; una orden ajena responde `closed`. El checkout lo usa para no mostrar "Pedido creado" de una venta que el admin canceló o confirmó, o que venció.
 - `GET /api/admin/insights/deliveries-to-coordinate` (solo admin): ventas pagadas con envío `coordinar` sin despachar, con WhatsApp, localidad y dirección del comprador; acción de fila `contact-whatsapp`.
 - Método de envío `coordinar` ("Coordinar con el vendedor", costo 0 en la web: se arregla y paga aparte). Exige `delivery { phone, locality, address?, notes? }` validado en el borde y lo guarda en `ventas.delivery_*`. Requiere el script SQL `2026-12-08_ventas_delivery_contact.sql` antes del deploy.

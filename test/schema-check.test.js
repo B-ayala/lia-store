@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { installFakeDatabase, abs } = require('./helpers/harness');
 
 // N-017 (auditoría 2026-12-05): el aviso de arranque cubre todas las columnas que agregaron
-// los scripts de db/migrations, de ventas y de productos, con el script exacto que falta.
+// los scripts de db/migrations (ventas, productos y withdrawal_requests), con el script exacto que falta.
 let presentColumns = [];
 installFakeDatabase((sql) => {
   if (sql.includes('information_schema.columns')) return { rows: presentColumns };
@@ -18,6 +18,7 @@ test('base completa: no falta nada', async () => {
       'mp_payment_id', 'oversold', 'review_reason', 'order_number'].map((column_name) => ({ table_name: 'ventas', column_name })),
     { table_name: 'productos', column_name: 'hover_image_enabled' },
     { table_name: 'productos', column_name: 'transfer_price' },
+    { table_name: 'withdrawal_requests', column_name: 'deleted_at' },
   ];
   assert.deepEqual(await OrderPayment.findMissingPaymentColumns(), []);
 });

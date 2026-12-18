@@ -89,4 +89,20 @@ const updateWithdrawal = async (req, res) => {
   }
 };
 
-module.exports = { createWithdrawal, listWithdrawals, listOwnWithdrawals, updateWithdrawal };
+/**
+ * @desc    Elimina una solicitud del panel y de "Mis compras" (admin). Es borrado lógico:
+ *          la fila se conserva como constancia del trámite.
+ * @route   DELETE /api/withdrawals/:id
+ */
+const deleteWithdrawal = async (req, res) => {
+  try {
+    const deleted = await Withdrawal.softDelete(req.params.id, req.user.id);
+    if (!deleted) return sendError(res, 404, 'WITHDRAWAL_NOT_FOUND', 'Solicitud no encontrada');
+    logger.info('withdrawal_deleted', { id: req.params.id, code: deleted.code, actor: req.user.id });
+    return res.json({ success: true });
+  } catch (error) {
+    return serverError(res, 'delete', error);
+  }
+};
+
+module.exports = { createWithdrawal, listWithdrawals, listOwnWithdrawals, updateWithdrawal, deleteWithdrawal };
